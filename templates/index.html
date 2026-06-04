@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BreachGuard | Enterprise Threat Analyzer</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0d1117; color: #c9d1d9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background-color: #161b22; padding: 30px; border-radius: 8px; border: 1px solid #30363d; width: 100%; max-width: 450px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        h2 { text-align: center; color: #58a6ff; }
+        .tabs { display: flex; margin-bottom: 20px; }
+        .tab { flex: 1; text-align: center; padding: 10px; background-color: #0d1117; border: 1px solid #30363d; cursor: pointer; color: #8b949e; }
+        .tab.active { background-color: #238636; color: white; border-color: #238636; font-weight: bold; }
+        input { width: 95%; padding: 10px; margin: 10px 0; background-color: #0d1117; border: 1px solid #30363d; color: white; border-radius: 4px; }
+        button { width: 100%; padding: 10px; background-color: #238636; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        button:hover { background-color: #2ea043; }
+        #result { margin-top: 20px; padding: 15px; border-radius: 4px; display: none; }
+        .danger { background-color: #3b0000; border: 1px solid #ff7b72; color: #ff7b72; }
+        .safe { background-color: #04260f; border: 1px solid #3fb950; color: #3fb950; }
+        .entropy-badge { display: inline-block; padding: 3px 8px; border-radius: 12px; background: #1f6feb; color: white; font-size: 0.8em; margin-top: 10px; }
+        pre { white-space: pre-wrap; font-family: inherit; font-size: 0.9em; margin-top: 10px; color: #e6edf3; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🛡️ BreachGuard</h2>
+    
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('password')" id="tab-password">Check Password</div>
+        <div class="tab" onclick="switchTab('email')" id="tab-email">Check Email</div>
+    </div>
+
+    <div id="section-password">
+        <input type="password" id="passwordInput" placeholder="Enter a password to check...">
+        <button onclick="checkData('/check_password', 'passwordInput', 'password')">Analyze Password</button>
+    </div>
+
+    <div id="section-email" style="display: none;">
+        <input type="email" id="emailInput" placeholder="Enter an email...">
+        <button onclick="checkData('/check_email', 'emailInput', 'email')">Scan Email Exposure</button>
+    </div>
+
+    <div id="result"></div>
+</div>
+
+<script>
+    function switchTab(tab) {
+        document.getElementById('section-password').style.display = tab === 'password' ? 'block' : 'none';
+        document.getElementById('section-email').style.display = tab === 'email' ? 'block' : 'none';
+        document.getElementById('tab-password').className = tab === 'password' ? 'tab active' : 'tab';
+        document.getElementById('tab-email').className = tab === 'email' ? 'tab active' : 'tab';
+        document.getElementById('result').style.display = 'none';
+    }
+
+    async function checkData(endpoint, inputId, keyName) {
+        const inputVal = document.getElementById(inputId).value;
+        const resultDiv = document.getElementById('result');
+        if (!inputVal) return;
+
+        resultDiv.style.display = "block";
+        resultDiv.className = "";
+        resultDiv.innerHTML = "<em>Analyzing...</em>";
+        
+        try {
+            const bodyData = {};
+            bodyData[keyName] = inputVal;
+
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(bodyData)
+            });
+            
+            if (response.status === 429) {
+                resultDiv.className = "danger";
+                resultDiv.innerHTML = "<strong>🛑 Rate Limit Exceeded</strong><br>You are making too many requests. Please wait a minute.";
+                return;
+            }
+
+            const data = await response.json();
+            
+            let htmlContent = "";
+            if (keyName === 'password') {
+                htmlContent += `<span class="entropy-badge">Strength: ${data.entropy} Bits</span><br><br>`;
+            }
+
+            if (data.breached) {
+                resultDiv.className = "danger";
+                htmlContent += `<strong>⚠️ BREACH DETECTED</strong><br>`;
+                htmlContent += keyName === 'password' 
+                    ? `Seen <strong>${data.count.toLocaleString()}</strong> times in previous breaches.<br>`
+                    : `Found in: ${data.breaches.join(', ')}<br>`;
+            } else {
+                resultDiv.className = "safe";
+                htmlContent += `<strong>✅ SECURE</strong><br>`;
+            }
+
+            htmlContent += `<hr><strong>AI Remediation Plan:</strong><pre>${data.advice}</pre>`;
+            resultDiv.innerHTML = htmlContent;
+
+        } catch (error) {
+            resultDiv.className = "danger";
+            resultDiv.innerText = "Error connecting to backend.";
+        }
+    }
+</script>
+
+</body>
+</html>
