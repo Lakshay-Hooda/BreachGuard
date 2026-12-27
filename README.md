@@ -46,7 +46,7 @@ Open the VS Code terminal. Ensure you are inside the `BreachGuard` directory.
 Because Windows may default to an older Python version, execute this exact command in your terminal to force the installation into your active Python 3.13 environment:
 
 ~~~powershell
-& "C:\Users\laksh\AppData\Local\Programs\Python\Python313\python.exe" -m pip install Flask requests google-generativeai Flask-Limiter python-dotenv
+& "C:\Users\%User%\AppData\Local\Programs\Python\Python313\python.exe" -m pip install Flask requests google-generativeai Flask-Limiter python-dotenv
 ~~~
 
 ### 3. Configure Environment Variables
@@ -61,7 +61,7 @@ GEMINI_API_KEY=your_actual_google_ai_studio_api_key_here
 ### 4. Run the Application
 
 ~~~powershell
-& "C:\Users\laksh\AppData\Local\Programs\Python\Python313\python.exe" app.py
+& "C:\Users\%User%\AppData\Local\Programs\Python\Python313\python.exe" app.py
 ~~~
 
 Open your browser and navigate to `http://127.0.0.1:5000` to interact with the platform.
